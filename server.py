@@ -54,9 +54,21 @@ def fmt_duration(sec):
     h, m, s = sec // 3600, (sec % 3600) // 60, sec % 60
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
+def yt_args(url, client=None):
+    """Cookie-free YouTube args. Datacenter IPs (Railway) get HTTP 403 /
+    bot-checks on web/ios/tv clients and when the n-challenge JS cannot
+    run. visionos + android_vr worked cookie-free in local tests
+    (2026-12-25); Deno in the Docker image solves the JS challenge."""
+    args = ["--js-runtimes", "deno,node", "--retries", "3",
+            "--fragment-retries", "3", "--socket-timeout", "30"]
+    if detect_platform(url) == "youtube":
+        args += ["--extractor-args",
+                 f"youtube:player_client={client or 'default,visionos,android_vr'}"]
+    return args
+
 def get_info(url):
     cmd = [YTDLP, "--no-playlist", "--dump-single-json", "--no-warnings",
-           "--socket-timeout", "20", url]
+           *yt_args(url), url]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     if r.returncode != 0:
         err = (r.stderr or r.stdout or "The link could not be opened.").strip().splitlines()
@@ -86,14 +98,19 @@ def get_info(url):
     }
 
 def selector(choice):
+    # Prefer H.264 mp4 (not av01: slow/no phone support) and HLS audio,
+    # which avoids the https-format 403 seen on Railway.
     if choice == "best":
-        return "bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b"
+        return ("bv*[vcodec^=avc1][ext=mp4]+ba[ext=m4a]/"
+                "bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b")
     if choice == "mp3" or re.fullmatch(r"mp3-(128|192|320)", choice or ""):
-        return "ba/b"
+        return "ba[protocol^=m3u8]/ba[ext=m4a]/ba/b"
     m = re.fullmatch(r"h(\d{3,4})", choice or "")
     if m:
         h = m.group(1)
-        return f"bv*[height<={h}][ext=mp4]+ba[ext=m4a]/bv*[height<={h}]+ba/b[height<={h}]/b"
+        return (f"bv*[height<={h}][vcodec^=avc1][ext=mp4]+ba[ext=m4a]/"
+                f"bv*[height<={h}][ext=mp4]+ba[ext=m4a]/"
+                f"bv*[height<={h}]+ba/b[height<={h}]/b")
     return None
 
 def run_job(job_id, url, choice):
@@ -119,18 +136,42 @@ def run_job(job_id, url, choice):
             "bv*[ext=mp4][format_note!*=watermark]+ba[ext=m4a]/"
             "bv*[format_note!*=watermark]+ba/b[format_note!*=watermark]/"
             + sel)
-    cmd.append(url)
+    # Cookie-free fallback chain for YouTube 403/bot-checks on server IPs.
+    attempts = [[]]
+    if detect_platform(url) == "youtube":
+        attempts = [[*yt_args(url, c)] for c in
+                    ("default,visionos,android_vr", "visionos", "android_vr")]
+        attempts.append([*yt_args(url, "visionos"), "--impersonate", "chrome"])
+    else:
+        attempts = [yt_args(url)]
     try:
         job["status"] = "downloading"
-        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         last = ""
-        for line in p.stdout:
-            last = line.strip()
-            m = re.search(r"\[download\]\s+([\d.]+)%", line)
-            if m:
-                job["progress"] = float(m.group(1))
-        p.wait(timeout=900)
+        errors = []
+        for extra in attempts:
+            for f in os.listdir(DL):  # clear partials from failed attempt
+                if f not in before:
+                    try: os.remove(os.path.join(DL, f))
+                    except OSError: pass
+            job["progress"] = 0
+            p = subprocess.Popen(cmd + extra + [url], stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, text=True)
+            for line in p.stdout:
+                last = line.strip()
+                m = re.search(r"\[download\]\s+([\d.]+)%", line)
+                if m:
+                    job["progress"] = float(m.group(1))
+            p.wait(timeout=900)
+            if p.returncode == 0:
+                break
+            errors.append(last)
+            print(f"attempt failed: {last[:200]}", flush=True)
         if p.returncode != 0:
+            real = [e for e in errors if "Impersonate target" not in e]
+            last = real[0] if real else last
+            if "403" in last or "not a bot" in last or "Sign in" in last:
+                last = ("This site blocked the server download. "
+                        "Please try again later or another link.")
             job.update(status="error", error=(last or "Download failed.")[:300])
             return
         new = [f for f in os.listdir(DL) if f not in before and not f.endswith((".part", ".ytdl"))]
