@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PakMate — Video Downloader (Test)</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo.svg">
+<meta name="theme-color" content="#054d2a">
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef5f0;color:#12261a}
+  .wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+  header{display:flex;align-items:center;gap:14px;margin:10px 0 18px}
+  header img{width:64px;height:64px;border-radius:16px}
+  h1{margin:0;font-size:32px;color:#054d2a;letter-spacing:.2px}
+  .tag{margin:2px 0 0;color:#4a6b57;font-size:14px}
+  .langrow{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+  .langrow label{font-weight:700;font-size:14px}
+  select{flex:1;padding:11px;border:2px solid #cfe3d6;border-radius:12px;font-size:16px;background:#fff;color:#12261a}
+  .card{background:#fff;border:1px solid #d7e6dc;border-radius:18px;padding:18px;box-shadow:0 4px 18px rgba(5,77,42,.08)}
+  label{font-weight:700;font-size:14px}
+  input[type=url]{width:100%;margin:8px 0 6px;padding:14px;border:2px solid #cfe3d6;border-radius:12px;font-size:16px;direction:ltr;text-align:left}
+  input[type=url]:focus{outline:none;border-color:#0b7a43}
+  .platform{font-size:13px;color:#0b7a43;font-weight:700;min-height:18px}
+  button{width:100%;padding:15px;border:0;border-radius:12px;background:#0b7a43;color:#fff;font-size:17px;font-weight:800;cursor:pointer;margin-top:10px}
+  button:disabled{background:#9db8a9;cursor:wait}
+  button.gold{background:#f5c542;color:#3a2c00}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .chip{border:1px solid #cfe3d6;background:#f4faf6;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+  .chip.hot{border-color:#0b7a43;background:#e2f2e8;color:#054d2a}
+  #result{display:none;margin-top:16px}
+  #thumb{width:100%;border-radius:14px;display:none}
+  #title{font-size:18px;font-weight:800;margin:12px 0 4px;word-break:break-word}
+  .meta{color:#4a6b57;font-size:14px}
+  .quality{display:block;width:100%;text-align:start;background:#f4faf6;color:#12261a;border:2px solid #cfe3d6;padding:13px 14px;font-size:16px}
+  .quality.sel{border-color:#0b7a43;background:#e2f2e8}
+  .bar{height:12px;background:#e2eee6;border-radius:99px;overflow:hidden;display:none;margin-top:14px}
+  .bar i{display:block;height:100%;width:0;background:#0b7a43;transition:width .4s}
+  #status{margin-top:10px;font-size:15px;font-weight:600;min-height:20px}
+  .err{color:#b00020}.ok{color:#0b7a43}
+  .note{font-size:13px;color:#5b7566;margin-top:18px;line-height:1.55}
+  a.dl{display:none;text-align:center;text-decoration:none;background:#f5c542;color:#3a2c00;font-weight:800;font-size:17px;padding:15px;border-radius:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="logo.svg" alt="PakMate logo">
+    <div><h1>PakMate</h1><p class="tag" id="tagline">Paste a link, download the video — test version</p></div>
+  </header>
+
+  <div class="langrow">
+    <label for="lang" id="langLabel">Language</label>
+    <select id="lang">
+      <option value="en" selected>English</option>
+      <option value="ur">اردو (Urdu)</option>
+      <option value="ar">العربية (Arabic)</option>
+      <option value="es">Español (Spanish)</option>
+      <option value="fr">Français (French)</option>
+      <option value="tr">Türkçe (Turkish)</option>
+      <option value="id">Bahasa Indonesia</option>
+      <option value="bn">বাংলা (Bengali)</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <label for="url" id="urlLabel">Paste the video link</label>
+    <input id="url" type="url" inputmode="url" placeholder="https://www.tiktok.com/...">
+    <div class="platform" id="platform"></div>
+    <button id="fetch">Check Video</button>
+    <div class="chips" id="chips">
+      <span class="chip" data-p="X">X</span>
+      <span class="chip" data-p="YouTube">YouTube</span>
+      <span class="chip" data-p="Facebook">Facebook</span>
+      <span class="chip" data-p="Instagram">Instagram</span>
+      <span class="chip" data-p="TikTok">TikTok · No Watermark</span>
+      <span class="chip" data-p="Dailymotion">Dailymotion</span>
+      <span class="chip" data-p="Vimeo">Vimeo</span>
+      <span class="chip" data-p="Pinterest">Pinterest</span>
+      <span class="chip">MP4</span><span class="chip">MP3 128/192/320 kbps</span>
+    </div>
+
+    <div id="result">
+      <img id="thumb" alt="">
+      <div id="title"></div>
+      <div class="meta" id="meta"></div>
+      <p><b id="qualityLabel">Choose quality:</b></p>
+      <div id="qualities"></div>
+      <button id="go" class="gold">Download</button>
+      <div class="bar" id="bar"><i id="fill"></i></div>
+      <div id="status"></div>
+      <a class="dl" id="dl" href="#">Save File</a>
+    </div>
+  </div>
+
+  <p class="note" id="note">Only download videos that are yours or that you have permission to download.
+  Private or login-only videos will not work. TikTok videos download without the TikTok watermark.
+  This is a test version — in the real app this same screen will be inside the Android app.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let selected="best", currentUrl="", lang="en";
+const T={
+ en:{dir:"ltr",tagline:"Paste a link, download the video — test version",language:"Language",paste:"Paste the video link",check:"Check Video",checking:"Checking...",quality:"Choose quality:",download:"Download",save:"Save File",found:" link found",nowm:" link found — no watermark",need:"Paste a link first",starting:"Download starting...",done:"Done! Your file is ready",error:"Problem: ",note:"Only download videos that are yours or that you have permission to download. Private or login-only videos will not work. TikTok videos download without the TikTok watermark. This is a test version — in the real app this same screen will be inside the Android app."},
+ ur:{dir:"rtl",tagline:"لنک لگائیں، ویڈیو ڈاؤن لوڈ کریں — ٹیسٹ ورژن",language:"زبان",paste:"ویڈیو کا لنک لگائیں",check:"ویڈیو چیک کریں",checking:"چیک ہو رہا ہے...",quality:"کوالٹی چنیں:",download:"ڈاؤن لوڈ کریں",save:"فائل محفوظ کریں",found:" کا لنک مل گیا",nowm:" کا لنک مل گیا — بغیر واٹر مارک",need:"پہلے لنک لگائیں",starting:"ڈاؤن لوڈ شروع...",done:"ہو گیا! فائل تیار ہے",error:"مسئلہ: ",note:"صرف وہی ویڈیو ڈاؤن لوڈ کریں جو آپ کی اپنی ہو یا جس کی اجازت ہو۔ پرائیویٹ یا لاگ اِن والی ویڈیو نہیں آئے گی۔ TikTok ویڈیو بغیر واٹر مارک کے ڈاؤن لوڈ ہوگی۔ یہ ٹیسٹ ورژن ہے۔"},
+ ar:{dir:"rtl",tagline:"الصق الرابط وحمّل الفيديو — نسخة تجريبية",language:"اللغة",paste:"الصق رابط الفيديو",check:"تحقق من الفيديو",checking:"جارٍ التحقق...",quality:"اختر الجودة:",download:"تحميل",save:"حفظ الملف",found:" — تم العثور على الرابط",nowm:" — تم العثور على الرابط، بدون علامة مائية",need:"الصق رابطًا أولاً",starting:"بدأ التحميل...",done:"تم! ملفك جاهز",error:"مشكلة: ",note:"حمّل فقط الفيديوهات الخاصة بك أو التي لديك إذن بتحميلها. الفيديوهات الخاصة أو التي تتطلب تسجيل الدخول لن تعمل. فيديوهات TikTok تُحمّل بدون علامة مائية. هذه نسخة تجريبية."},
+ es:{dir:"ltr",tagline:"Pega un enlace y descarga el video — versión de prueba",language:"Idioma",paste:"Pega el enlace del video",check:"Comprobar video",checking:"Comprobando...",quality:"Elige la calidad:",download:"Descargar",save:"Guardar archivo",found:" enlace encontrado",nowm:" enlace encontrado — sin marca de agua",need:"Pega un enlace primero",starting:"Descarga iniciando...",done:"¡Listo! Tu archivo está preparado",error:"Problema: ",note:"Descarga solo videos tuyos o con permiso. Los videos privados o con inicio de sesión no funcionarán. Los videos de TikTok se descargan sin marca de agua. Versión de prueba."},
+ fr:{dir:"ltr",tagline:"Collez un lien, téléchargez la vidéo — version test",language:"Langue",paste:"Collez le lien de la vidéo",check:"Vérifier la vidéo",checking:"Vérification...",quality:"Choisissez la qualité :",download:"Télécharger",save:"Enregistrer le fichier",found:" lien trouvé",nowm:" lien trouvé — sans filigrane",need:"Collez d'abord un lien",starting:"Téléchargement en cours...",done:"Terminé ! Votre fichier est prêt",error:"Problème : ",note:"Téléchargez uniquement vos vidéos ou celles autorisées. Les vidéos privées ne fonctionneront pas. Les vidéos TikTok se téléchargent sans filigrane. Version test."},
+ tr:{dir:"ltr",tagline:"Bağlantıyı yapıştır, videoyu indir — test sürümü",language:"Dil",paste:"Video bağlantısını yapıştır",check:"Videoyu Kontrol Et",checking:"Kontrol ediliyor...",quality:"Kalite seç:",download:"İndir",save:"Dosyayı Kaydet",found:" bağlantısı bulundu",nowm:" bağlantısı bulundu — filigransız",need:"Önce bir bağlantı yapıştır",starting:"İndirme başlıyor...",done:"Bitti! Dosyan hazır",error:"Sorun: ",note:"Yalnızca kendi videolarını veya izinli videoları indir. Özel videolar çalışmaz. TikTok videoları filigransız iner. Test sürümü."},
+ id:{dir:"ltr",tagline:"Tempel tautan, unduh video — versi uji",language:"Bahasa",paste:"Tempel tautan video",check:"Periksa Video",checking:"Memeriksa...",quality:"Pilih kualitas:",download:"Unduh",save:"Simpan File",found:" tautan ditemukan",nowm:" tautan ditemukan — tanpa watermark",need:"Tempel tautan dulu",starting:"Unduhan dimulai...",done:"Selesai! File Anda siap",error:"Masalah: ",note:"Unduh hanya video milik Anda atau yang diizinkan. Video pribadi tidak akan berfungsi. Video TikTok diunduh tanpa watermark. Versi uji."},
+ bn:{dir:"ltr",tagline:"লিঙ্ক পেস্ট করুন, ভিডিও ডাউনলোড করুন — টেস্ট সংস্করণ",language:"ভাষা",paste:"ভিডিওর লিঙ্ক পেস্ট করুন",check:"ভিডিও যাচাই করুন",checking:"যাচাই হচ্ছে...",quality:"মান বেছে নিন:",download:"ডাউনলোড",save:"ফাইল সংরক্ষণ করুন",found:" লিঙ্ক পাওয়া গেছে",nowm:" লিঙ্ক পাওয়া গেছে — ওয়াটারমার্ক ছাড়া",need:"আগে লিঙ্ক পেস্ট করুন",starting:"ডাউনলোড শুরু হচ্ছে...",done:"হয়ে গেছে! আপনার ফাইল প্রস্তুত",error:"সমস্যা: ",note:"শুধু নিজের বা অনুমতিপ্রাপ্ত ভিডিও ডাউনলোড করুন। প্রাইভেট ভিডিও চলবে না। TikTok ভিডিও ওয়াটারমার্ক ছাড়া ডাউনলোড হবে। টেস্ট সংস্করণ।"}
+};
+function applyLang(){
+  const t=T[lang]; document.documentElement.lang=lang; document.documentElement.dir=t.dir;
+  $("tagline").textContent=t.tagline; $("langLabel").textContent=t.language;
+  $("urlLabel").textContent=t.paste; $("fetch").textContent=t.check;
+  $("qualityLabel").textContent=t.quality; $("go").textContent=t.download;
+  $("note").textContent=t.note;
+  $("platform").textContent=platformLabel($("url").value.trim());
+  try{localStorage.setItem("pakmate-lang",lang)}catch(e){}
+}
+$("lang").addEventListener("change",e=>{lang=e.target.value;applyLang()});
+const PLATFORMS=[
+ ["YouTube",["youtube.com","youtu.be","youtube-nocookie.com"]],
+ ["Facebook",["facebook.com","fb.watch","fb.com"]],
+ ["TikTok",["tiktok.com"]],
+ ["Instagram",["instagram.com"]],
+ ["X",["twitter.com","x.com"]],
+ ["Dailymotion",["dailymotion.com","dai.ly"]],
+ ["Vimeo",["vimeo.com"]],
+ ["Pinterest",["pinterest.com","pin.it"]]
+];
+function platformOf(u){
+  try{const h=new URL(u).hostname.toLowerCase();
+    for(const [name,domains] of PLATFORMS)
+      if(domains.some(d=>h===d||h.endsWith("."+d)))return name;
+    return "";
+  }catch(e){return ""}
+}
+function platformLabel(u){
+  const p=platformOf(u); if(!p)return "";
+  return p+(p==="TikTok"?T[lang].nowm:T[lang].found);
+}
+$("url").addEventListener("input",e=>{
+  const p=platformOf(e.target.value.trim());
+  $("platform").textContent=platformLabel(e.target.value.trim());
+  document.querySelectorAll(".chip[data-p]").forEach(c=>c.classList.toggle("hot",c.dataset.p===p));
+});
+async function post(path,body){
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json(); if(!r.ok)throw new Error(d.error||"Something went wrong"); return d;
+}
+$("fetch").onclick=async()=>{
+  const url=$("url").value.trim(); if(!url)return alert(T[lang].need);
+  currentUrl=url; $("fetch").disabled=true; $("fetch").textContent=T[lang].checking;
+  $("status").textContent=""; $("dl").style.display="none";
+  try{
+    const d=await post("/api/info",{url});
+    $("result").style.display="block";
+    $("title").textContent=d.title;
+    $("meta").textContent=[d.platform,d.uploader,d.duration].filter(Boolean).join("  •  ");
+    if(d.thumbnail){$("thumb").src=d.thumbnail;$("thumb").style.display="block"}else $("thumb").style.display="none";
+    const q=$("qualities"); q.innerHTML=""; selected=d.choices[0].id;
+    d.choices.forEach((c,i)=>{
+      const b=document.createElement("button"); b.className="quality"+(i===0?" sel":"");
+      b.textContent=(c.kind==="audio"?"🎵 ":"🎬 ")+c.label;
+      b.onclick=()=>{selected=c.id;document.querySelectorAll(".quality").forEach(x=>x.classList.remove("sel"));b.classList.add("sel")};
+      q.appendChild(b);
+    });
+  }catch(e){alert(e.message)}
+  $("fetch").disabled=false; $("fetch").textContent=T[lang].check;
+};
+$("go").onclick=async()=>{
+  $("go").disabled=true; $("bar").style.display="block"; $("fill").style.width="2%";
+  $("status").className=""; $("status").textContent=T[lang].starting;
+  try{
+    const {job}=await post("/api/download",{url:currentUrl,choice:selected});
+    const t=setInterval(async()=>{
+      const d=await (await fetch("/api/job?id="+job)).json();
+      if(d.progress)$("fill").style.width=Math.min(99,d.progress)+"%";
+      if(d.status==="done"){clearInterval(t);$("fill").style.width="100%";
+        $("status").className="ok";
+        $("status").textContent=T[lang].done+" ("+(d.size/1048576).toFixed(1)+" MB)";
+        const a=$("dl");a.href=d.download_url;a.style.display="block";a.textContent="⬇  "+d.file;
+        $("go").disabled=false;}
+      if(d.status==="error"){clearInterval(t);$("status").className="err";
+        $("status").textContent=T[lang].error+d.error;$("go").disabled=false;}
+    },1200);
+  }catch(e){$("status").className="err";$("status").textContent=e.message;$("go").disabled=false}
+};
+try{const saved=localStorage.getItem("pakmate-lang");if(saved&&T[saved]){lang=saved;$("lang").value=saved}}catch(e){}
+applyLang();
+const shared=new URLSearchParams(location.search).get("url");
+if(shared){$("url").value=shared;$("url").dispatchEvent(new Event("input"))}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
